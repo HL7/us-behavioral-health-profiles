@@ -23,6 +23,32 @@ authored on Simplifier.net. The HL7 IG publisher runs over both and produces
 A Simplifier account with write access to *US Behavioral Health Profiles* is
 needed to edit pages or export the guide.
 
+## Building the guide
+
+Building needs only Java, Ruby + Jekyll and SUSHI; the Simplifier steps further
+down are for changing the guide.
+
+1. Put `_build.bat` (Windows) or `_build.sh` from
+   [HL7/ig-publisher-scripts](https://github.com/HL7/ig-publisher-scripts) in
+   the repository root. They aren't committed — the IG publisher flags scripts
+   in an IG's repository — and git ignores them.
+2. The first time in a clone, trust the guide's template:
+
+   ```
+   _build.bat build -trust-template "C:\path\to\this\clone\ig-template"
+   ./_build.sh build -trust-template "$PWD/ig-template"
+   ```
+
+   The template carries an XSLT script and JavaScript, so the publisher won't
+   run it until you do. Trust is recorded per folder in
+   `~/.fhir/fhir-settings.json`, so every clone needs this once. Give the path
+   exactly as the publisher's error message prints it: it compares the drive
+   letter's case too.
+3. After that, `_build.bat build` (or
+   `java -jar input-cache/publisher.jar -ig .`) builds into `output/`. Read
+   `output/qa.html` and open `output/index.html`, which redirects into
+   `output/en/`.
+
 ## What is authored and what is generated
 
 Edit these:
@@ -57,9 +83,7 @@ Then read `output/qa.html` and open `output/index.html`.
 
 `scripts/` is left out of the repository the guide is published from: the IG
 publisher flags scripts committed to an IG's repository, and the build doesn't
-need them. `_build.bat` and `_build.sh` are HL7's own and not committed at all;
-get them from [HL7/ig-publisher-scripts](https://github.com/HL7/ig-publisher-scripts),
-or run `java -jar input-cache/publisher.jar -ig .` directly.
+need them.
 
 Each step feeds the next: `simplifier_generate.bat` writes into `guides/`, the
 sync carries that to Simplifier, the export brings the rendered result back, and
@@ -133,8 +157,8 @@ own "Artifacts Summary" page is dropped (`scripts/onGenerate.final.xslt`), since
 the export already has a page for every artifact.
 
 Because the template has a `scripts/` folder and ships JavaScript, the publisher
-does not trust it: build once with
-`-trust-template "<repo>\ig-template"` (recorded in `~/.fhir/fhir-settings.json`).
+does not trust it until you say so (see [Building the guide](#building-the-guide)),
+and the HL7 ci-build won't build it at all.
 
 The guide's CSS, JavaScript and images live in the Simplifier style
 `guides/us-behavioral-health-profiles/styles/custom-simplifier-hl7-fhir/` and
