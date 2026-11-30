@@ -16,6 +16,7 @@ authored on Simplifier.net. The HL7 IG publisher runs over both and produces
 | [SUSHI](https://github.com/FHIR/sushi) (`npm i -g fsh-sushi`) | FSH → `fsh-generated/` |
 | [Firely Terminal](https://simplifier.net/downloads/firely-terminal) (`fhir`) | syncing with Simplifier |
 | Java 17+ | the IG publisher (`_build.bat` downloads the jar itself) |
+| `_build.bat` / `_build.sh` from [HL7/ig-publisher-scripts](https://github.com/HL7/ig-publisher-scripts) | running the IG publisher |
 | Python 3.9+ with `lxml` (`pip install lxml`) | the scripts in `scripts/` |
 | Ruby + Jekyll | the IG publisher's page rendering |
 
@@ -46,23 +47,29 @@ the cycle below.
 ## Making a change
 
 ```powershell
-_simplifier_generate.bat                 # SUSHI, and regenerate the derived guide pages
+scripts\simplifier_generate.bat         # SUSHI, and regenerate the derived guide pages
 fhir project sync --strategy TakeLocal   # push guides/ to Simplifier
-.\_simplifier_export.ps1                 # download the export AND import it into input/
+.\scripts\simplifier_export.ps1         # download the export AND import it into input/
 _build.bat                               # IG publisher -> output/
 ```
 
 Then read `output/qa.html` and open `output/index.html`.
 
-Each step feeds the next: `_simplifier_generate.bat` writes into `guides/`, the
+`scripts/` is left out of the repository the guide is published from: the IG
+publisher flags scripts committed to an IG's repository, and the build doesn't
+need them. `_build.bat` and `_build.sh` are HL7's own and not committed at all;
+get them from [HL7/ig-publisher-scripts](https://github.com/HL7/ig-publisher-scripts),
+or run `java -jar input-cache/publisher.jar -ig .` directly.
+
+Each step feeds the next: `simplifier_generate.bat` writes into `guides/`, the
 sync carries that to Simplifier, the export brings the rendered result back, and
-the build turns it into the guide. Skip `_simplifier_generate.bat` if you only
+the build turns it into the guide. Skip `simplifier_generate.bat` if you only
 changed page text or styling — nothing derived from the FSH has moved.
 
 To pull someone else's Simplifier edits down instead:
 `fhir project sync --strategy TakeRemote`.
 
-`_simplifier_export.ps1` uses your browser's Simplifier session, so be logged in
+`simplifier_export.ps1` uses your browser's Simplifier session, so be logged in
 at simplifier.net first. It writes
 `simplifier-export/us-behavioral-health-profiles@<version>.zip`, where
 `<version>` is the one in `sushi-config.yaml`, strips the bundled `packages/`
@@ -117,12 +124,17 @@ is explained in [ig-publisher-quirks.md](ig-publisher-quirks.md) and should
 eventually be fixed in the Simplifier exporter instead.
 
 **`ig-template/`** is a pass-through template, selected by
-`template = #ig-template` in `ig.ini`. It extends `fhir.base.template` but drops
+`template = #ig-template` in `ig.ini`. It extends `fhir2.base.template` but drops
 the `processPages.xslt` pre-process and emits page content unwrapped, so a page
-that is already a complete document reaches `output/` unchanged. The one page
+that is already a complete document reaches `output/en/` unchanged (the base
+writes pages per language and leaves redirects in `output/`). The one page
 the base template generates itself, `toc.html`, still gets the base chrome. Its
 own "Artifacts Summary" page is dropped (`scripts/onGenerate.final.xslt`), since
 the export already has a page for every artifact.
+
+Because the template has a `scripts/` folder and ships JavaScript, the publisher
+does not trust it: build once with
+`-trust-template "<repo>\ig-template"` (recorded in `~/.fhir/fhir-settings.json`).
 
 The guide's CSS, JavaScript and images live in the Simplifier style
 `guides/us-behavioral-health-profiles/styles/custom-simplifier-hl7-fhir/` and

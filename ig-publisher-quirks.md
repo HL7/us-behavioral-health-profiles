@@ -9,7 +9,7 @@ non-obvious workarounds. Each item below is something that cost real time, with
 the code path where it happens, so it can be judged as "works as intended,
 document it" or "fix the tool".
 
-Tested with **IG Publisher 2.3.4**, **SUSHI 3.20.0**, `fhir.base.template#current`,
+Tested with **IG Publisher 3.0.8**, **SUSHI 3.20.0**, `fhir2.base.template#current`,
 FHIR R4, on Windows.
 
 ---
@@ -23,7 +23,7 @@ ig.ini                     template = #ig-template
 input/pagecontent/*.xml    complete XHTML documents, one per page
 input/page-map.json        resource url -> the page that renders it (item 5)
 ig-template/package/
-  package.json             { "base": "fhir.base.template", "dependencies": {...} }
+  package.json             { "base": "fhir2.base.template", "dependencies": {...} }
   $root/config.json        pre-process without the pagecontent transform, and
                            defaults that stop the publisher's resource pages
   includes/template-page.html   emits the page content unwrapped
@@ -293,9 +293,27 @@ non-void element is self-closed would catch this for everyone.
 
 - **Fragment checks assume the publisher renders the pages.** QA warns that
   `ip-statements.xhtml`, `dependency-table*.xhtml`, `cross-version-analysis*.xhtml`
-  and `globals-table.xhtml` are "not included anywhere". A pass-through IG
-  cannot include them; ours has its own IP statements and dependency list on
-  the Downloads page. Pass-through IGs could skip this check.
+  and `globals-table.xhtml` are "not included anywhere". The check
+  (`HTMLInspector.checkFragmentIds`) looks for the `<!--$$n$$-->` marker each
+  fragment ends with in the output HTML. Our pages still go through Liquid
+  (`template-page.html` includes them), so a pass-through page *can* carry a
+  `{% include %}`: the import swaps our own IP statements list on the Downloads
+  page for `{% include ip-statements.xhtml %}`, since HL7 wants the publisher's
+  version. The others stay unincluded; the Downloads page has its own
+  dependency list.
+- **`fhir2.base.template` assumes the per-language layout.** It sets
+  `multilanguage-format`, so pages go to `output/en/` and `output/` keeps
+  redirects. Turning it off does not work: its includes hard-code `../qa.html`
+  and `../assets/...`, and a link that climbs out of `output/` crashes
+  `HTMLInspector.checkTarget` ("Computed path does not start with first
+  element") instead of being reported as broken. So the import points the
+  pages' links to `qa.html` and the download zips at `../`. Template content is
+  copied to both `output/` and `output/en/`, so the renamed-page alias in
+  `ig-template/package/content` cannot carry such a link at all.
+- **`fhir2.base.template` sets a parameter the validator does not know yet.**
+  Its `onLoad.xslt` adds `path-image-source` twice (diagram sources), which
+  QA reports as 4 errors against the guide-parameter-code value set on
+  IG Publisher 3.0.8. Nothing to fix on our side.
 - **`<time>` and `<details>` are rejected as illegal HTML.** The allow-list in
   `XhtmlNode` is `a abbr blockquote br code div h1-h6 img li p pre span table
   ul` — no `<time>`, `<details>`, `<summary>`, `<section>` or `<figure>`, all

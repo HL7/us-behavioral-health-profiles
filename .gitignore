@@ -1,4 +1,8 @@
 # Ingnore potential IG Publisher related files
+# HL7's build scripts: get them from HL7/ig-publisher-scripts. The publisher
+# flags scripts committed to the repository root (it checks git ls-files).
+/_build.bat
+/_build.sh
 .DS_Store
 Thumbs.db
 /fsh-generated 
